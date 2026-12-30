@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pishi and Me · 皮希姨和我</title>
+<style>
+  :root { --ink: #2f241c; --paper: #fdfaf3; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #2b2018;
+    overflow: hidden;
+    font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; padding-bottom: 76px; }
+  .book {
+    position: relative;
+    width: min(100vw, calc((100vh - 76px) * 1792 / 1256));
+    aspect-ratio: 1792 / 1256;
+    container-type: inline-size;
+    background: var(--paper);
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  }
+  .page { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .45s ease; }
+  .page.active { opacity: 1; visibility: visible; }
+
+  .art { position: absolute; left: 0; top: 0; width: 100%; height: 79.617834%; overflow: hidden; }
+  .art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .page.solo .art { top: 10.191083%; }
+  .band {
+    position: absolute; left: 0; right: 0; top: 79.617834%; bottom: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 4.0cqw;
+    color: var(--ink);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .en { font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", sans-serif; font-size: 1.900cqw; line-height: 1.32; }
+  .zh { font-family: "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 2.000cqw; line-height: 1.42; }
+  .en p, .zh p { margin: 0; }
+  .en p + p, .zh p + p { margin-top: 0.42em; }
+  .rule { width: 8cqw; height: 1px; background: rgba(47, 36, 28, .22); margin: 0.75em 0; }
+
+  .cover { position: absolute; inset: 0; display: grid; align-content: center; grid-template-columns: 1fr auto 1fr;
+           align-items: center; }
+  .cover img { width: 66.9643cqw; height: 50.0000cqw; display: block; }
+  .cover .side { padding: 0 2cqw; text-align: center; color: var(--ink); }
+  .cover .side .zh { font-family: "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 3.1cqw; line-height: 1.4; }
+  .cover .side .en { margin-top: 1.2cqw; font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", sans-serif; font-style: italic;
+                       font-size: 2.2cqw; line-height: 1.25; }
+  .cover .side .note { margin-top: 1.4cqw; font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+                       font-size: 1.5cqw; letter-spacing: .1em; opacity: .55; }
+
+  .back {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 11cqw;
+    color: var(--ink);
+    text-align: center;
+    font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  .back img { width: 13cqw; height: auto; display: block; }
+  .back .t1 { margin-top: 2.2cqw; font-size: 3.0cqw; font-style: italic; }
+  .back .t2 { margin-top: .7cqw; font-size: 1.8cqw; }
+  .back .t3 { margin-top: 1.5cqw; font-size: 1.2cqw; line-height: 1.45; }
+  .back a { color: inherit; }
+
+  .nav {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    color: #f3e6d0; font-size: 14px; user-select: none;
+  }
+  .nav button {
+    width: 38px; height: 38px; border: none; border-radius: 50%;
+    background: rgba(255, 250, 238, .16); color: #fff; font-size: 18px; cursor: pointer;
+    transition: background .2s;
+  }
+  .nav button:hover { background: rgba(255, 250, 238, .32); }
+  .nav .counter { min-width: 68px; text-align: center; letter-spacing: .08em; opacity: .85; }
+  .hint { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); color: #f3e6d0; font-size: 13px; opacity: .55; transition: opacity .6s; }
+  .hint.hide { opacity: 0; }
+
+  @media print {
+    @page { size: 1792px 1256px; margin: 0; }
+    html, body { overflow: visible; background: #fff; height: auto; }
+    #stage { position: static; display: block; padding: 0; }
+    .book { width: 1792px; height: auto; aspect-ratio: auto; box-shadow: none; overflow: visible; }
+    .page {
+      position: relative; inset: auto;
+      width: 1792px; height: 1256px;
+      opacity: 1; visibility: visible;
+      break-after: page; page-break-after: always;
+    }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .nav, .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="book" id="book">
+    <section class="page active">
+      <div class="cover">
+        <div class="side">
+          <div class="zh">皮希姨<br>和我</div>
+          <div class="en">Pishi and Me</div>
+          <div class="note">中英对照版 · 羊毛毡风</div>
+        </div>
+        <img src="images/00_cover.jpg" alt="Aunt walking with her little nephew on the road（封面）">
+        <div class="side"></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/01.jpg" alt="Aunt and nephew tying their shoelace（第 2 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>I love going for walks. Especially with my Pishi.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>我喜欢去散步。尤其是和我的皮希姨一起。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/02.jpg" alt="Little boy exploring plants（第 3 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>I like it when Pishi holds my hand. But I like it even more… when she lets it go.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>我喜欢皮希姨牵着我的手。可我更喜欢……她松开手的时候。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/03.jpg" alt="Little boy pointing at excited dog（第 4 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>We never walk fast. We often stop to say hello to…</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>我们从来走不快。我们常常停下来，跟……打招呼</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/04.jpg" alt="a rat a cat a tree and a dog（第 5 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>a dog, a cat, a rat, a crow, a tree.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>一只狗，一只猫，一只老鼠，一只乌鸦，一棵树。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/05.jpg" alt="Aunt picks up flower as boy picks up stones（第 6 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Pishi loves picking up flowers from the street. I love picking up stones. Big ones, small ones, round ones, <br>flat ones.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>皮希姨喜欢捡路上的花。我喜欢捡石头。大的，小的，圆的，扁的。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/06.jpg" alt="Boy stuffing his pockets with found objects（第 7 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>But the best are the really tiny ones. So tiny, they get lost in my pocket.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>不过最棒的，是那些特别特别小的。小得掉进口袋里，就再也找不着了。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/07.jpg" alt="Two little hands with random objects（第 8 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>My pockets are full of things after my walks with Pishi.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>和皮希姨散完步，我的口袋总是装得满满的。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/08.jpg" alt="Ajji giving a pea pod to child（第 9 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Today, Ajji gave me a pod of peas from her basket.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>今天，阿吉奶奶从她的篮子里给了我一个豌豆荚。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/09.jpg" alt="Stationery shop owner smiling（第 10 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Dilip bhau gave me this clip from his magical shop.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>迪利普舅舅从他神奇的店里给了我这个夹子。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/10.jpg" alt="Woman giving elephant sticker to child（第 11 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Nirmal didi gave me this sticker for quietly waiting, waiting and waiting.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>尼尔玛尔姐姐给了我这张贴纸，因为我安安静静地等呀、等呀、等呀。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/11.jpg" alt="第 12 页插图"></div>
+      <div class="band">
+        <div class="en"><p>Anjum aunty gave me this button from her big button jar.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>安朱姆阿姨从她的大纽扣罐里给了我这颗纽扣。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/12.jpg" alt="第 13 页插图"></div>
+      <div class="band">
+        <div class="en"><p>When I get home, I’ll empty my pockets and keep it all in my yellow box.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>回到家，我就把口袋里的东西全都倒出来，放进我的黄色盒子里。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/13.jpg" alt="第 14 页插图"></div>
+      <div class="band">
+        <div class="en"><p>If I find the tiny stone in my pocket, I’ll give it to my Pishi.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>如果我在口袋里找到那颗小石子，我就把它送给我的皮希姨。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="back">
+        <img src="images/logo.jpg" alt="Book Dash">
+        <div class="t1">Pishi and Me · 皮希姨和我</div>
+        <div class="t2">Written by Timira Gupta · Illustrated by Rajiv Eipe · © Pratham Books, 2018 · 文：Timira Gupta · 图：Rajiv Eipe · © Pratham Books，2018</div>
+        <div class="t3">This work is licensed under a Creative Commons Attribution 4.0 International License. This means you are free to share (copy and redistribute the material in any medium or format) and adapt (remix, transform, and build upon the material) for any purpose, even commercially, as long as you give appropriate credit, with a link to your source, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use.</div>
+        <div class="t3">本作品采用知识共享 署名 4.0 国际许可协议（CC BY 4.0）授权。你可以自由地分享（以任何媒介或格式复制、再分发本材料）和改编（对本材料进行混编、转换或再创作），用于任何用途，包括商业用途；只需注明出处、附上来源链接，并说明是否做过改动。你可以以任何合理的方式这样做，但不得暗示许可方为你或你的使用背书。</div>
+        <div class="t3">Changes made in this edition: working from the publisher&#x27;s own text-free illustrations, every picture was redrawn as a needle-felted wool craft scene. The empty strip the publisher leaves at the bottom of each picture for the text was filled in with the picture&#x27;s own background. Each page was re-laid out with the English text above the Chinese translation in a band under the picture, and the whole book was translated into Chinese.</div>
+        <div class="t3">本版改动：以出版方自己的无字插图为依据，将全部插图重新绘制为羊毛毡手作风格；出版方在每张插图底部留给文字的空白条，已用画面自身的底色补齐；每页重新排版，图画下方的文字栏中英文在上、中文译文在下；全书译为中文。</div>
+        <div class="t3">Source / 来源：<a href="https://storyweaver.org.in/en/stories/44201">https://storyweaver.org.in/en/stories/44201</a></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="hint" id="hint">Click the picture or press &#8592; &#8594; to turn the page</div>
+<div class="nav">
+  <button id="prev" aria-label="Previous page">&#8249;</button>
+  <span class="counter" id="counter">1 / 15</span>
+  <button id="next" aria-label="Next page">&#8250;</button>
+</div>
+
+<script>
+  const pages = Array.from(document.querySelectorAll('.page'));
+  const counter = document.getElementById('counter');
+  const hint = document.getElementById('hint');
+
+  function show(n) {
+    const i = Math.max(0, Math.min(pages.length - 1, n));
+    pages.forEach((p, k) => p.classList.toggle('active', k === i));
+    counter.textContent = (i + 1) + ' / ' + pages.length;
+    hint.classList.add('hide');
+    return i;
+  }
+  let idx = 0;
+  document.getElementById('prev').addEventListener('click', () => { idx = show(idx - 1); });
+  document.getElementById('next').addEventListener('click', () => { idx = show(idx + 1); });
+  document.getElementById('book').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    idx = show(e.clientX - r.left < r.width / 2 ? idx - 1 : idx + 1);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); idx = show(idx + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); idx = show(idx - 1); }
+    if (e.key === 'Home') idx = show(0);
+    if (e.key === 'End') idx = show(pages.length - 1);
+  });
+
+  pages.forEach((p) => { const im = p.querySelector('img'); if (im) { const pre = new Image(); pre.src = im.src; } });
+  const start = parseInt(location.hash.replace('#p=', ''), 10);
+  idx = show(isNaN(start) ? 0 : start - 1);
+</script>
+</body>
+</html>
