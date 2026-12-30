@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angry Akku · 生气的阿库</title>
+<style>
+  :root { --ink: #2f241c; --paper: #fdfaf3; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #2b2018;
+    overflow: hidden;
+    font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; padding-bottom: 76px; }
+  .book {
+    position: relative;
+    width: min(100vw, calc((100vh - 76px) * 1792 / 2320));
+    aspect-ratio: 1792 / 2320;
+    container-type: inline-size;
+    background: var(--paper);
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  }
+  .page { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .45s ease; }
+  .page.active { opacity: 1; visibility: visible; }
+
+  .art { position: absolute; left: 0; top: 0; width: 100%; height: 77.241379%; overflow: hidden; }
+  .art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .page.solo .art { top: 11.379310%; }
+  .band {
+    position: absolute; left: 0; right: 0; top: 77.241379%; bottom: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 4.0cqw;
+    color: var(--ink);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .en { font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", sans-serif; font-size: 1.900cqw; line-height: 1.32; }
+  .zh { font-family: "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 2.000cqw; line-height: 1.42; }
+  .en p, .zh p { margin: 0; }
+  .en p + p, .zh p + p { margin-top: 0.42em; }
+  .rule { width: 8cqw; height: 1px; background: rgba(47, 36, 28, .22); margin: 0.75em 0; }
+
+  .cover { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto 1fr;
+           align-content: center; align-items: center; }
+  /* 封面图固定占一个 4:3 的框并按比例缩放：早先只限高不限宽，宽图会把两侧
+     文字栏挤成一条细缝；而只用 max-width 又不会放大尺寸偏小的封面图。 */
+  .cover img { width: 66.9643cqw; height: 50cqw; object-fit: contain; display: block; }
+  .cover .side { padding: 0 2cqw; text-align: center; color: var(--ink); }
+  .cover .side .zh { font-family: "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 3.1cqw; line-height: 1.4; }
+  .cover .side .en { margin-top: 1.2cqw; font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", sans-serif; font-style: italic;
+                       font-size: 2.2cqw; line-height: 1.25; }
+  .cover .side .note { margin-top: 1.4cqw; font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+                       font-size: 1.5cqw; letter-spacing: .1em; opacity: .55; }
+
+  .back {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 11cqw;
+    color: var(--ink);
+    text-align: center;
+    font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  .back img { width: 13cqw; height: auto; display: block; }
+  .back .t1 { margin-top: 2.2cqw; font-size: 3.0cqw; font-style: italic; }
+  .back .t2 { margin-top: .7cqw; font-size: 1.8cqw; }
+  .back .t3 { margin-top: 1.5cqw; font-size: 1.2cqw; line-height: 1.45; }
+  .back a { color: inherit; }
+
+  .nav {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    color: #f3e6d0; font-size: 14px; user-select: none;
+  }
+  .nav button {
+    width: 38px; height: 38px; border: none; border-radius: 50%;
+    background: rgba(255, 250, 238, .16); color: #fff; font-size: 18px; cursor: pointer;
+    transition: background .2s;
+  }
+  .nav button:hover { background: rgba(255, 250, 238, .32); }
+  .nav .counter { min-width: 68px; text-align: center; letter-spacing: .08em; opacity: .85; }
+  .hint { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); color: #f3e6d0; font-size: 13px; opacity: .55; transition: opacity .6s; }
+  .hint.hide { opacity: 0; }
+
+  @media print {
+    @page { size: 1792px 2320px; margin: 0; }
+    html, body { overflow: visible; background: #fff; height: auto; }
+    #stage { position: static; display: block; padding: 0; }
+    .book { width: 1792px; height: auto; aspect-ratio: auto; box-shadow: none; overflow: visible; }
+    .page {
+      position: relative; inset: auto;
+      width: 1792px; height: 2320px;
+      opacity: 1; visibility: visible;
+      break-after: page; page-break-after: always;
+    }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .nav, .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="book" id="book">
+    <section class="page active">
+      <div class="cover">
+        <div class="side">
+          <div class="zh">生气的<br>阿库</div>
+          <div class="en">Angry Akku</div>
+          <div class="note">中英对照版 · 羊毛毡风</div>
+        </div>
+        <img src="images/00_cover.jpg" alt="An angry girl&#x27;s eyes（封面）">
+        <div class="side"></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/01.jpg" alt="An angry girl in the midst of other children playing（第 2 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>When the last school bell rang, all the children laughed and screamed with joy. All, except Akku. Akku <br>was ANGRY!</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>放学的铃声一响，孩子们都笑着、尖叫着欢呼起来。所有人都这样，只有阿库例外。阿库很生气！</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/02.jpg" alt="A man and a girl riding on a cycle（第 3 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>“Akku! Akku! Look at the pretty sunflowers!” said Appa, as they rode through a field. “GRRMPH! They’re <br>TOO YELLOW! They’re making my eyes hurt!” said Akku.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>“阿库！阿库！快看那些漂亮的向日葵！”他们骑车穿过田野时，爸爸说。“哼！它们太黄了！黄得我眼睛<br>都疼！”阿库说。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/03.jpg" alt="Macaques on the roof（第 4 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>“Akku! Akku! Look! Look at all the monkeys!” said Appa, pointing at the roof of their house. “CHEEE!” said<br>Akku. “SHOOO! Go AWAY! SHOOO!”</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>“阿库！阿库！快看！快看那些猴子！”爸爸指着他们家的屋顶说。“啾——！”阿库说。“嘘——！走开！<br>嘘——！”</p></div>
+      </div>
+    </section>
+    <section class="page solo">
+      <div class="art"><img src="images/04.jpg" alt="A girl and her father watching monkeys on a roof（第 5 页插图）"></div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/05.jpg" alt="第 6 页插图"></div>
+      <div class="band">
+        <div class="en"><p>“Here, drink some buttermilk,” said Appa. “It’ll cool you down.” “HRRRM!” said Akku. “I DON’T WANT <br>ANY!” “Try a sip, at least?” “OKAY! FINE!” said Akku, and tried a sip. It wasn’t all that bad. She had <br>another sip. And another. In no time, the glass was empty.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>“来，喝点酸奶，”爸爸说，“喝了凉快些。”“哼！”阿库说，“我不要！”“就尝一小口？”“好吧！行！”阿库<br>说着尝了一口。其实也没那么糟。她又喝了一口。再一口。不一会儿，杯子就空了。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/06.jpg" alt="A father combing his daughter&#x27;s hair and offering her a plate of vadas（第 7 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>“Would you like a vada?” asked Appa. “FFEHH!” said Akku. “Just one little bite?” “Okay, FINE!” said Akku,<br>and took a bite. It was quite good. She took another bite. And another. In no time, the plate was empty.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>“想吃个炸豆饼吗？”爸爸问。“呸！”阿库说，“就咬一小口？”“好吧，行！”阿库说着咬了一口。味道还挺<br>不错。她又咬了一口。再一口。不一会儿，盘子就空了。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/07.jpg" alt="Father and daughter（第 8 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>“Good girl,” said Appa. “Now will you tell me why you’re so angry?” “NO!” said Akku. “Was it something I<br>did?” “NO!” “Was it something Amma did?” “NO!” “Did something bad happen in school today?” “MAYBE!”<br>“Oho.”</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>“真乖，”爸爸说，“现在可以告诉我，你为什么这么生气了吗？”“不行！”阿库说。“是我做了什么吗？”“不<br>是！”“是妈妈做了什么吗？”“不是！”“今天在学校里发生了什么不好的事吗？”“也许吧！”“哦。”</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/08.jpg" alt="Giving crayons to a girl（第 9 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>“Would you like to draw it?” asked Appa. “Here’s a nice sheet of paper and some crayons.” “Okay, FINE!” <br>said Akku.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>“你想把它画出来吗？”爸爸问，“这儿有一张好纸，还有几支蜡笔。”“好吧，行！”阿库说。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/09.jpg" alt="A girl&#x27;s drawing of a red brick（第 10 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Akku drew a brick… “This is the STUPID BRICK that I tripped over this morning,” said Akku. “You’re <br>right. That IS a VERY STUPID brick!” said Appa.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>阿库画了一块砖……“这就是今天早上把我绊倒的那块蠢砖，”阿库说。“你说得对。那确实是一块非——<br>常蠢的砖！”爸爸说。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/10.jpg" alt="A drawing of a boy（第 11 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>And Akku drew a boy… “This is Bikku, a VERY BAD BOY! He laughed when I fell down!” said Akku. <br>“You’re right,” said Appa. “He shouldn’t have laughed at you.”</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>阿库又画了一个男孩……“这是比库，一个非——常坏的男孩！我摔倒的时候他笑了！”阿库说。“你说得<br>对，”爸爸说，“他不该笑你。”</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/11.jpg" alt="A drawing of an idli by a child（第 12 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>And Akku drew an idli… “This is my idli,” said Akku. “It fell out of my lunch box when I tripped over the <br>STUPID BRICK!”</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>阿库又画了一个伊德利饼……“这是我的伊德利饼，”阿库说，“我被那块蠢砖绊倒时，它从饭盒里掉出来<br>了！”</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/12.jpg" alt="A child&#x27;s drawing of a bird（第 13 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>And Akku drew a crow… “This is the VERY BAD CROW that flew off with my idli,” said Akku. “The crow <br>must have been very hungry,” said Appa.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>阿库又画了一只乌鸦……“这就是那只叼走我伊德利饼的坏乌鸦，”阿库说。“那只乌鸦一定饿坏了，”爸爸<br>说。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/13.jpg" alt="A child&#x27;s drawing of her teacher（第 14 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>And Akku drew her teacher… “This is my teacher, Amala Miss,” said Akku. “She helped me up when I fell<br>down. And then she hugged me.” “That’s nice of her,” said Appa. “And then she pinched my cheeks. I <br>DON’T LIKE IT when my cheeks are pinched.” “Oho! That must have HURT, no?” “A little bit. But I’m okay <br>now.” “That’s good.”</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>阿库又画了她的老师……“这是我的老师，阿玛拉老师，”阿库说，“我摔倒时她把我扶了起来，还抱了抱<br>我。”“她真好，”爸爸说。“然后她还捏了我的脸。我不喜欢别人捏我的脸。”“哦！那一定很疼吧？”“有一<br>点点。不过我现在没事了。”“那就好。”</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/14.jpg" alt="A smiling man（第 15 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>“See how well you draw, Akku?” said Appa. “You’re a real artist! Will you draw something for Amma too?”<br>“OH-kay!” said Akku, and started drawing some more. “This is a little white mouse… and this is a boat… <br>and this is a coconut tree…”</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>“你看，你画得多好，阿库？”爸爸说，“你真是个小画家！也给妈妈画点什么好吗？”“好——吧！”阿库说<br>着又画了起来。“这是一只小白鼠……这是一条小船……这是一棵椰子树……”</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/15.jpg" alt="A girl lying on the floor and drawing with crayons（第 16 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>“And this is a sunflower… and this is your cycle, Appa… and this is a dog… and this is a frog…” In no <br>time, Akku had forgotten all about the STUPID BRICK that made her trip and fall. And about the BAD <br>BOY who laughed at her. And about the IDLI-STEALING CROW. And Akku even forgot about being <br>ANGRY.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>“这是一朵向日葵……这是你的自行车，爸爸……这是一只小狗……这是一只青蛙……”不一会儿，阿库就<br>把那块让她绊倒的蠢砖忘了。也忘了那个笑她的坏男孩。还忘了那只偷伊德利饼的乌鸦。阿库甚至连生气<br>都忘了。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/16.jpg" alt="A girl laughing（第 17 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>10 Things to Do If You Feel ANGRY like Akku: 1. Laugh loudly and jump around with your arms in the <br>air! 2. Slowly – very, very slowly – breathe in, and breathe out! 3. Drink some water! Or buttermilk! 4. <br>Eat a piece of fruit! Or a vada! 5. Tell a grown-up about how you’re feeling! 6. Write about how you’re <br>feeling! 7. Draw it out! Paint it! 8. Play with a pile of clay! 9. Make up a song about your anger! Sing it <br>aloud! 10. Dance like a monkey!</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>如果你像阿库一样生气了，可以做这 10 件事：1. 大声笑，高高举起手臂蹦蹦跳！2. 慢慢地——非常非常<br>慢地——吸气，再呼气！3. 喝点水！或者酸奶！4. 吃一块水果！或者一个炸豆饼！5. 把你的感受告诉大<br>人！6. 把你的感受写下来！7. 把它画出来！涂上颜色！8. 玩一堆泥巴！9. 给你的怒气编一首歌！大声唱<br>出来！10. 像猴子一样跳舞！</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="back">
+        <img src="images/logo.jpg" alt="Book Dash">
+        <div class="t1">Angry Akku · 生气的阿库</div>
+        <div class="t2">Written and illustrated by Vinayak Varma · © Pratham Books · 文·图：Vinayak Varma · © Pratham Books</div>
+        <div class="t3">This work is licensed under a Creative Commons Attribution 4.0 International License. This means you are free to share (copy and redistribute the material in any medium or format) and adapt (remix, transform, and build upon the material) for any purpose, even commercially, as long as you give appropriate credit, with a link to your source, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use.</div>
+        <div class="t3">本作品采用知识共享 署名 4.0 国际许可协议（CC BY 4.0）授权。你可以自由地分享（以任何媒介或格式复制、再分发本材料）和改编（对本材料进行混编、转换或再创作），用于任何用途，包括商业用途；只需注明出处、附上来源链接，并说明是否做过改动。你可以以任何合理的方式这样做，但不得暗示许可方为你或你的使用背书。</div>
+        <div class="t3">Changes made in this edition: working from the publisher&#x27;s own text-free illustrations, every picture was redrawn as a needle-felted wool craft scene. The empty strip the publisher leaves at the bottom of each picture for the text was filled in with the picture&#x27;s own background. Each page was re-laid out with the English text above the Chinese translation in a band under the picture, and the whole book was translated into Chinese.</div>
+        <div class="t3">本版改动：以出版方自己的无字插图为依据，将全部插图重新绘制为羊毛毡手作风格；出版方在每张插图底部留给文字的空白条，已用画面自身的底色补齐；每页重新排版，图画下方的文字栏中英文在上、中文译文在下；全书译为中文。</div>
+        <div class="t3">Source / 来源：<a href="https://storyweaver.org.in/en/stories/12433">https://storyweaver.org.in/en/stories/12433</a></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="hint" id="hint">Click the picture or press &#8592; &#8594; to turn the page</div>
+<div class="nav">
+  <button id="prev" aria-label="Previous page">&#8249;</button>
+  <span class="counter" id="counter">1 / 18</span>
+  <button id="next" aria-label="Next page">&#8250;</button>
+</div>
+
+<script>
+  const pages = Array.from(document.querySelectorAll('.page'));
+  const counter = document.getElementById('counter');
+  const hint = document.getElementById('hint');
+
+  function show(n) {
+    const i = Math.max(0, Math.min(pages.length - 1, n));
+    pages.forEach((p, k) => p.classList.toggle('active', k === i));
+    counter.textContent = (i + 1) + ' / ' + pages.length;
+    hint.classList.add('hide');
+    return i;
+  }
+  let idx = 0;
+  document.getElementById('prev').addEventListener('click', () => { idx = show(idx - 1); });
+  document.getElementById('next').addEventListener('click', () => { idx = show(idx + 1); });
+  document.getElementById('book').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    idx = show(e.clientX - r.left < r.width / 2 ? idx - 1 : idx + 1);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); idx = show(idx + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); idx = show(idx - 1); }
+    if (e.key === 'Home') idx = show(0);
+    if (e.key === 'End') idx = show(pages.length - 1);
+  });
+
+  pages.forEach((p) => { const im = p.querySelector('img'); if (im) { const pre = new Image(); pre.src = im.src; } });
+  const start = parseInt(location.hash.replace('#p=', ''), 10);
+  idx = show(isNaN(start) ? 0 : start - 1);
+</script>
+</body>
+</html>
