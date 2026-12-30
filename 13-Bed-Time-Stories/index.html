@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bed-Time Stories · 睡前故事</title>
+<style>
+  :root { --ink: #2f241c; --paper: #fdfaf3; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #2b2018;
+    overflow: hidden;
+    font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; padding-bottom: 76px; }
+  .book {
+    position: relative;
+    width: min(100vw, calc((100vh - 76px) * 1792 / 2048));
+    aspect-ratio: 1792 / 2048;
+    container-type: inline-size;
+    background: var(--paper);
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  }
+  .page { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .45s ease; }
+  .page.active { opacity: 1; visibility: visible; }
+
+  .art { position: absolute; left: 0; top: 0; width: 100%; height: 87.500000%; overflow: hidden; }
+  .art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .page.solo .art { top: 6.250000%; }
+  .band {
+    position: absolute; left: 0; right: 0; top: 87.500000%; bottom: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 4.0cqw;
+    color: var(--ink);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .en { font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", sans-serif; font-size: 1.900cqw; line-height: 1.32; }
+  .zh { font-family: "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 2.000cqw; line-height: 1.42; }
+  .en p, .zh p { margin: 0; }
+  .en p + p, .zh p + p { margin-top: 0.42em; }
+  .rule { width: 8cqw; height: 1px; background: rgba(47, 36, 28, .22); margin: 0.75em 0; }
+
+  .cover { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto 1fr;
+           align-content: center; align-items: center; }
+  /* 封面图按宽高双向限幅：早先只限高不限宽，宽图会把两侧文字栏挤成一条细缝 */
+  .cover img { max-width: 66.9643cqw; max-height: 50cqw; width: auto; height: auto;
+               display: block; }
+  .cover .side { padding: 0 2cqw; text-align: center; color: var(--ink); }
+  .cover .side .zh { font-family: "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 3.1cqw; line-height: 1.4; }
+  .cover .side .en { margin-top: 1.2cqw; font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", sans-serif; font-style: italic;
+                       font-size: 2.2cqw; line-height: 1.25; }
+  .cover .side .note { margin-top: 1.4cqw; font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+                       font-size: 1.5cqw; letter-spacing: .1em; opacity: .55; }
+
+  .back {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 11cqw;
+    color: var(--ink);
+    text-align: center;
+    font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  .back img { width: 13cqw; height: auto; display: block; }
+  .back .t1 { margin-top: 2.2cqw; font-size: 3.0cqw; font-style: italic; }
+  .back .t2 { margin-top: .7cqw; font-size: 1.8cqw; }
+  .back .t3 { margin-top: 1.5cqw; font-size: 1.2cqw; line-height: 1.45; }
+  .back a { color: inherit; }
+
+  .nav {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    color: #f3e6d0; font-size: 14px; user-select: none;
+  }
+  .nav button {
+    width: 38px; height: 38px; border: none; border-radius: 50%;
+    background: rgba(255, 250, 238, .16); color: #fff; font-size: 18px; cursor: pointer;
+    transition: background .2s;
+  }
+  .nav button:hover { background: rgba(255, 250, 238, .32); }
+  .nav .counter { min-width: 68px; text-align: center; letter-spacing: .08em; opacity: .85; }
+  .hint { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); color: #f3e6d0; font-size: 13px; opacity: .55; transition: opacity .6s; }
+  .hint.hide { opacity: 0; }
+
+  @media print {
+    @page { size: 1792px 2048px; margin: 0; }
+    html, body { overflow: visible; background: #fff; height: auto; }
+    #stage { position: static; display: block; padding: 0; }
+    .book { width: 1792px; height: auto; aspect-ratio: auto; box-shadow: none; overflow: visible; }
+    .page {
+      position: relative; inset: auto;
+      width: 1792px; height: 2048px;
+      opacity: 1; visibility: visible;
+      break-after: page; page-break-after: always;
+    }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .nav, .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="book" id="book">
+    <section class="page active">
+      <div class="cover">
+        <div class="side">
+          <div class="zh">睡前<br>故事</div>
+          <div class="en">Bed-Time Stories</div>
+          <div class="note">中英对照版 · 羊毛毡风</div>
+        </div>
+        <img src="images/00_cover.jpg" alt="A mother and a son sitting with a blanket at night（封面）">
+        <div class="side"></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/01.jpg" alt="A mother and a son sitting with a blanket at night（第 2 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>My Amma tells me a story every night.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>妈妈每天晚上都给我讲一个故事。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/02.jpg" alt="A frog relaxing on a big leaf on a pond, calling someone on the telephone（第 3 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>There is one story about a frog which talks.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>有一个故事，讲的是一只会说话的青蛙。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/03.jpg" alt="A man with a huge beard and a sword（第 4 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>There is another story about a king with a long beard.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>还有一个故事，讲的是一位长胡子的国王。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/04.jpg" alt="An elephant floating in the sky attached to countless balloons（第 5 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Sometimes it is about a flying elephant.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>有时候，讲的是一头会飞的大象。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/05.jpg" alt="A tiger trying to get out of a ditch by climbing on a long piece of cloth（第 6 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>In one story a fox and a tiger are friends. The tiger falls into a hole.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>有一个故事里，狐狸和老虎是好朋友。老虎掉进了一个洞里。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/06.jpg" alt="A fox helping a tiger to get out of a ditch（第 7 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>How will the tiger get out?</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>老虎要怎么出来呢？</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/07.jpg" alt="A boy tucked in bed, sleeping（第 8 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Then the clever fox saves the tiger. This is the best story. I listen to the story and then fall asleep.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>后来，聪明的狐狸救了老虎。这是最好听的故事。我听着故事，就睡着了。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="back">
+        <img src="images/logo.jpg" alt="Book Dash">
+        <div class="t1">Bed-Time Stories · 睡前故事</div>
+        <div class="t2">Written by Kanchan Bannerjee · Illustrated by Harshvardhan Gantha · © Pratham Books, 2013 · 文：Kanchan Bannerjee · 图：Harshvardhan Gantha · © Pratham Books，2013</div>
+        <div class="t3">This work is licensed under a Creative Commons Attribution 4.0 International License. This means you are free to share (copy and redistribute the material in any medium or format) and adapt (remix, transform, and build upon the material) for any purpose, even commercially, as long as you give appropriate credit, with a link to your source, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use.</div>
+        <div class="t3">本作品采用知识共享 署名 4.0 国际许可协议（CC BY 4.0）授权。你可以自由地分享（以任何媒介或格式复制、再分发本材料）和改编（对本材料进行混编、转换或再创作），用于任何用途，包括商业用途；只需注明出处、附上来源链接，并说明是否做过改动。你可以以任何合理的方式这样做，但不得暗示许可方为你或你的使用背书。</div>
+        <div class="t3">Changes made in this edition: working from the publisher&#x27;s own text-free illustrations, every picture was redrawn as a needle-felted wool craft scene. The empty strip the publisher leaves at the bottom of each picture for the text was filled in with the picture&#x27;s own background. Each page was re-laid out with the English text above the Chinese translation in a band under the picture, and the whole book was translated into Chinese.</div>
+        <div class="t3">本版改动：以出版方自己的无字插图为依据，将全部插图重新绘制为羊毛毡手作风格；出版方在每张插图底部留给文字的空白条，已用画面自身的底色补齐；每页重新排版，图画下方的文字栏中英文在上、中文译文在下；全书译为中文。</div>
+        <div class="t3">Source / 来源：<a href="https://storyweaver.org.in/en/stories/12293">https://storyweaver.org.in/en/stories/12293</a></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="hint" id="hint">Click the picture or press &#8592; &#8594; to turn the page</div>
+<div class="nav">
+  <button id="prev" aria-label="Previous page">&#8249;</button>
+  <span class="counter" id="counter">1 / 9</span>
+  <button id="next" aria-label="Next page">&#8250;</button>
+</div>
+
+<script>
+  const pages = Array.from(document.querySelectorAll('.page'));
+  const counter = document.getElementById('counter');
+  const hint = document.getElementById('hint');
+
+  function show(n) {
+    const i = Math.max(0, Math.min(pages.length - 1, n));
+    pages.forEach((p, k) => p.classList.toggle('active', k === i));
+    counter.textContent = (i + 1) + ' / ' + pages.length;
+    hint.classList.add('hide');
+    return i;
+  }
+  let idx = 0;
+  document.getElementById('prev').addEventListener('click', () => { idx = show(idx - 1); });
+  document.getElementById('next').addEventListener('click', () => { idx = show(idx + 1); });
+  document.getElementById('book').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    idx = show(e.clientX - r.left < r.width / 2 ? idx - 1 : idx + 1);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); idx = show(idx + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); idx = show(idx - 1); }
+    if (e.key === 'Home') idx = show(0);
+    if (e.key === 'End') idx = show(pages.length - 1);
+  });
+
+  pages.forEach((p) => { const im = p.querySelector('img'); if (im) { const pre = new Image(); pre.src = im.src; } });
+  const start = parseInt(location.hash.replace('#p=', ''), 10);
+  idx = show(isNaN(start) ? 0 : start - 1);
+</script>
+</body>
+</html>
