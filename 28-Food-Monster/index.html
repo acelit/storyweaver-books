@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Monster · 食物怪兽</title>
+<style>
+  :root { --ink: #2f241c; --paper: #fdfaf3; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #2b2018;
+    overflow: hidden;
+    font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; padding-bottom: 76px; }
+  .book {
+    position: relative;
+    width: min(100vw, calc((100vh - 76px) * 1792 / 1256));
+    aspect-ratio: 1792 / 1256;
+    container-type: inline-size;
+    background: var(--paper);
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  }
+  .page { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .45s ease; }
+  .page.active { opacity: 1; visibility: visible; }
+
+  .art { position: absolute; left: 0; top: 0; width: 100%; height: 79.617834%; overflow: hidden; }
+  .art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .page.solo .art { top: 10.191083%; }
+  .band {
+    position: absolute; left: 0; right: 0; top: 79.617834%; bottom: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 4.0cqw;
+    color: var(--ink);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .en { font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", sans-serif; font-size: 1.900cqw; line-height: 1.32; }
+  .zh { font-family: "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 2.000cqw; line-height: 1.42; }
+  .en p, .zh p { margin: 0; }
+  .en p + p, .zh p + p { margin-top: 0.42em; }
+  .rule { width: 8cqw; height: 1px; background: rgba(47, 36, 28, .22); margin: 0.75em 0; }
+
+  .cover { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto 1fr;
+           align-items: center; align-content: center; }
+  .cover img { width: 66.9643cqw; height: 50.0000cqw; display: block; }
+  .cover .side { padding: 0 2cqw; text-align: center; color: var(--ink); }
+  .cover .side .zh { font-family: "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 3.1cqw; line-height: 1.4; }
+  .cover .side .en { margin-top: 1.2cqw; font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", sans-serif; font-style: italic;
+                       font-size: 2.2cqw; line-height: 1.25; }
+  .cover .side .note { margin-top: 1.4cqw; font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+                       font-size: 1.5cqw; letter-spacing: .1em; opacity: .55; }
+
+  .back {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 11cqw;
+    color: var(--ink);
+    text-align: center;
+    font-family: "Chalkboard SE", "Avenir Next", "Gill Sans", "Yuanti SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  .back img { width: 13cqw; height: auto; display: block; }
+  .back .t1 { margin-top: 2.2cqw; font-size: 3.0cqw; font-style: italic; }
+  .back .t2 { margin-top: .7cqw; font-size: 1.8cqw; }
+  .back .t3 { margin-top: 1.5cqw; font-size: 1.2cqw; line-height: 1.45; }
+  .back a { color: inherit; }
+
+  .nav {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    color: #f3e6d0; font-size: 14px; user-select: none;
+  }
+  .nav button {
+    width: 38px; height: 38px; border: none; border-radius: 50%;
+    background: rgba(255, 250, 238, .16); color: #fff; font-size: 18px; cursor: pointer;
+    transition: background .2s;
+  }
+  .nav button:hover { background: rgba(255, 250, 238, .32); }
+  .nav .counter { min-width: 68px; text-align: center; letter-spacing: .08em; opacity: .85; }
+  .hint { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); color: #f3e6d0; font-size: 13px; opacity: .55; transition: opacity .6s; }
+  .hint.hide { opacity: 0; }
+
+  @media print {
+    @page { size: 1792px 1256px; margin: 0; }
+    html, body { overflow: visible; background: #fff; height: auto; }
+    #stage { position: static; display: block; padding: 0; }
+    .book { width: 1792px; height: auto; aspect-ratio: auto; box-shadow: none; overflow: visible; }
+    .page {
+      position: relative; inset: auto;
+      width: 1792px; height: 1256px;
+      opacity: 1; visibility: visible;
+      break-after: page; page-break-after: always;
+    }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .nav, .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="book" id="book">
+    <section class="page active">
+      <div class="cover">
+        <div class="side">
+          <div class="zh">食物<br>怪兽</div>
+          <div class="en">Food Monster</div>
+          <div class="note">中英对照版 · 羊毛毡风</div>
+        </div>
+        <img src="images/00_cover.jpg" alt="A boy with a blue mask in a market pretending to be superman with his mother&#x27;s saree（封面）">
+        <div class="side"></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/01.jpg" alt="A boy in blue a mask watching a man making round rotis（第 2 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Roti is a circle.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>罗蒂饼是一个圆。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/02.jpg" alt="A young boy raising his hand to get samosa from an old boy（第 3 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Bread pakoda is a triangle.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>面包帕科达是一个三角形。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/03.jpg" alt="A man offering barfi to a boy（第 4 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Barfi is a square.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>巴尔菲是一个正方形。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/04.jpg" alt="A boy in blue mask doing a handstand in a market（第 5 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Chakli is a spiral.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>查克利是一个螺旋形。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/05.jpg" alt="A man cooking, Boy holding a vada（第 6 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Vada is a ring.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>瓦达是一个圆环。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/06.jpg" alt="A boy in a blue mask watching a woman hold a patishapta（第 7 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Patishapta is a cylinder. Patishapta is a Bengali sweet dish made of refined flour, coconut and jaggery.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>帕蒂沙普塔是一个圆柱体。帕蒂沙普塔是一道孟加拉甜点，用精制面粉、椰子和粗糖做成。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/07.jpg" alt="A boy and an old woman looking at a pomfret（第 8 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Pomfret is a hexagon, when cut from the middle.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>鲳鱼从中间切开，是一个六边形。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/08.jpg" alt="A boy eating lunch with family, wearing dosa as a hat（第 9 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Dosa is a cone, when folded from the end.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>多萨从一头卷起来，是一个圆锥。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/09.jpg" alt="A boy playing with halwa in a plate and an angry mother（第 10 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>Halwa has no shape. It takes the shape you give it.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>哈瓦没有固定的形状。你把它做成什么形状，它就是什么形状。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/10.jpg" alt="A boy watching food monster eating shapes（第 11 页插图）"></div>
+      <div class="band">
+        <div class="en"><p>They all come together and become a food monster.</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>它们全都凑到一起，变成了一个食物怪兽。</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="art"><img src="images/11.jpg" alt="第 12 页插图"></div>
+      <div class="band">
+        <div class="en"><p>I chase the food monster around the plate. And eat it with a chomp, a crunch, a crackle and a smack!</p></div>
+        <div class="rule"></div>
+        <div class="zh"><p>我绕着盘子追食物怪兽。然后咔嚓一口、嘎吱一声、噼啪一阵、吧唧一下，把它吃掉啦！</p></div>
+      </div>
+    </section>
+    <section class="page">
+      <div class="back">
+        <img src="images/logo.jpg" alt="Book Dash">
+        <div class="t1">Food Monster · 食物怪兽</div>
+        <div class="t2">Written by Meenu Thomas · Illustrated by Aindri C · © Pratham Books, 2017 · 文：Meenu Thomas · 图：Aindri C · © Pratham Books，2017</div>
+        <div class="t3">This work is licensed under a Creative Commons Attribution 4.0 International License. This means you are free to share (copy and redistribute the material in any medium or format) and adapt (remix, transform, and build upon the material) for any purpose, even commercially, as long as you give appropriate credit, with a link to your source, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use.</div>
+        <div class="t3">本作品采用知识共享 署名 4.0 国际许可协议（CC BY 4.0）授权。你可以自由地分享（以任何媒介或格式复制、再分发本材料）和改编（对本材料进行混编、转换或再创作），用于任何用途，包括商业用途；只需注明出处、附上来源链接，并说明是否做过改动。你可以以任何合理的方式这样做，但不得暗示许可方为你或你的使用背书。</div>
+        <div class="t3">Changes made in this edition: working from the publisher&#x27;s own text-free illustrations, every picture was redrawn as a needle-felted wool craft scene. The empty strip the publisher leaves at the bottom of each picture for the text was filled in with the picture&#x27;s own background. Each page was re-laid out with the English text above the Chinese translation in a band under the picture, and the whole book was translated into Chinese.</div>
+        <div class="t3">本版改动：以出版方自己的无字插图为依据，将全部插图重新绘制为羊毛毡手作风格；出版方在每张插图底部留给文字的空白条，已用画面自身的底色补齐；每页重新排版，图画下方的文字栏中英文在上、中文译文在下；全书译为中文。</div>
+        <div class="t3">Source / 来源：<a href="https://storyweaver.org.in/en/stories/24039">https://storyweaver.org.in/en/stories/24039</a></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="hint" id="hint">Click the picture or press &#8592; &#8594; to turn the page</div>
+<div class="nav">
+  <button id="prev" aria-label="Previous page">&#8249;</button>
+  <span class="counter" id="counter">1 / 13</span>
+  <button id="next" aria-label="Next page">&#8250;</button>
+</div>
+
+<script>
+  const pages = Array.from(document.querySelectorAll('.page'));
+  const counter = document.getElementById('counter');
+  const hint = document.getElementById('hint');
+
+  function show(n) {
+    const i = Math.max(0, Math.min(pages.length - 1, n));
+    pages.forEach((p, k) => p.classList.toggle('active', k === i));
+    counter.textContent = (i + 1) + ' / ' + pages.length;
+    hint.classList.add('hide');
+    return i;
+  }
+  let idx = 0;
+  document.getElementById('prev').addEventListener('click', () => { idx = show(idx - 1); });
+  document.getElementById('next').addEventListener('click', () => { idx = show(idx + 1); });
+  document.getElementById('book').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    idx = show(e.clientX - r.left < r.width / 2 ? idx - 1 : idx + 1);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); idx = show(idx + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); idx = show(idx - 1); }
+    if (e.key === 'Home') idx = show(0);
+    if (e.key === 'End') idx = show(pages.length - 1);
+  });
+
+  pages.forEach((p) => { const im = p.querySelector('img'); if (im) { const pre = new Image(); pre.src = im.src; } });
+  const start = parseInt(location.hash.replace('#p=', ''), 10);
+  idx = show(isNaN(start) ? 0 : start - 1);
+</script>
+</body>
+</html>
